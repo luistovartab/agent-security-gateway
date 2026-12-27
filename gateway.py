@@ -21,6 +21,50 @@ validator = Draft202012Validator(
     format_checker=FormatChecker()
 )
 
+WORKSPACE = (BASE_DIR / "workspace").resolve()
+
+
+def validate_arguments(arguments: dict) -> dict:
+    if set(arguments) != {"path"}:
+        return {
+            "allowed": False,
+            "reason": "INVALID_ARGUMENTS"
+        }
+
+    path = arguments["path"]
+
+    if not isinstance(path, str) or not path.strip():
+        return {
+            "allowed": False,
+            "reason": "INVALID_PATH"
+        }
+
+    if Path(path).is_absolute():
+        return {
+            "allowed": False,
+            "reason": "PATH_NOT_ALLOWED"
+        }
+
+    try:
+        target = (BASE_DIR / path).resolve()
+
+        if not target.is_relative_to(WORKSPACE):
+            return {
+                "allowed": False,
+                "reason": "PATH_NOT_ALLOWED"
+            }
+
+    except (OSError, ValueError, RuntimeError):
+        return {
+            "allowed": False,
+            "reason": "INVALID_PATH"
+        }
+
+    return {
+        "allowed": True,
+        "reason": "PATH_POLICY_PASSED"
+    }
+
 
 def validate_request(request: dict) -> dict:
     errors = list(validator.iter_errors(request))
@@ -36,8 +80,4 @@ def validate_request(request: dict) -> dict:
             "allowed": False,
             "reason": "TOOL_NOT_ALLOWED"
         }
-
-    return {
-        "allowed": True,
-        "reason": "TOOL_ALLOWLIST_PASSED"
-    }
+    return validate_arguments(request["arguments"])
