@@ -1,5 +1,5 @@
 
-from approval import authorize_request
+from audit import audited_authorize_request as authorize_request
 
 REQUEST_ID = "550e8400-e29b-41d4-a716-446655440000"
 
